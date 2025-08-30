@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BR2D — Battle Royale 2D</title>
+  <style>
+    :root { --bg: #071027; --panel: #0f1724; --accent: #78dce8; --muted: #9fb3c8; }
+    html, body { height: 100%; margin: 0; background: var(--bg); color: #e6eef6; font-family: Inter, system-ui, Segoe UI, Arial; }
+    .topbar { display: flex; gap: 12px; align-items: center; padding: 10px; background: linear-gradient(#08111c, #06101a); position: sticky; top: 0; }
+    .btn { padding: 8px 10px; border-radius: 8px; border: 0; background: #0f2a44; color: #fff; cursor: pointer; }
+    .panel { background: var(--panel); padding: 12px; border-radius: 12px; margin: 12px; max-width: 360px; }
+    #layout { display: grid; grid-template-columns: 360px 1fr; gap: 12px; padding: 12px; }
+    .canvas-wrap { position: relative; }
+    canvas { width: 100%; height: 70vh; background: #061420; border-radius: 12px; display: block; }
+    .flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .small { font-size: 13px; color: var(--muted); }
+    input, select { padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06); background: transparent; color: inherit; }
+    .tab { margin-top: 12px; }
+    .tab button { margin-right: 6px; cursor: pointer; }
+    .tabcontent { display: none; margin-top: 8px; background: #0f1724; padding: 8px; border-radius: 8px; }
+    .tabcontent.active { display: block; }
+    #inventoryBox { position: absolute; top: 20px; right: 20px; background: #0f1724; padding: 8px; border-radius: 8px; width: 160px; }
+    #hudInfo { position: absolute; left: 20px; top: 20px; background: rgba(0, 0, 0, 0.35); padding: 8px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div style="font-weight: 700">BR2D — Battle Royale 2D</div>
+    <div class="small">| Solo, Duo, Squad & Ranked • Battle Pass Skins • Coins • Inventory • Shop • Configurations</div>
+  </div>
+  <div id="layout">
+    <div>
+      <div class="panel" id="lobby">
+        <div><strong>Nickname</strong></div>
+        <input id="nickInput" placeholder="Your Name">
+        <div class="tab">
+          <button data-tab="match">Match</button>
+          <button data-tab="skins">Skins</button>
+          <button data-tab="pass">Battle Pass</button>
+          <button data-tab="inventory">Inventory</button>
+          <button data-tab="shop">Shop</button>
+          <button data-tab="settings">Settings</button>
+        </div>
+
+        <div id="match" class="tabcontent active">
+          <div class="small">Game Mode:</div>
+          <select id="gameMode">
+            <option value="solo">Solo</option>
+            <option value="duo">Duo</option>
+            <option value="squad">Squad</option>
+            <option value="ranked">Ranked</option>
+          </select>
+          <div class="small" style="margin-top: 8px">Number of Bots:</div>
+          <input id="botCount" type="number" value="5" min="0" max="50">
+          <div style="margin-top: 8px">
+            <button id="startMatch" class="btn">Start Match</button>
+          </div>
+          <div style="margin-top: 8px" class="small">HP: <span id="hpVal">100</span> • Bots Alive: <span id="botsAlive">0</span> • Coins: <span id="coinsVal">0</span> • BP Level: <span id="bpLvl">1</span> • BP XP: <span id="bpXp">0</span>/100 • Kills: <span id="kills">0</span></div>
+        </div>
+
+        <div id="skins" class="tabcontent">
+          <div class="small">Choose your skin:</div>
+          <div class="flex" id="skinsRow">
+            <div class="btn" data-skin="blue" style="background: #86e3ff">Blue</div>
+            <div class="btn" data-skin="red" style="background: #ff4d4d">Red</div>
+            <div class="btn" data-skin="green" style="background: #4dff4d">Green</div>
+            <div class="btn" data-skin="gold" style="background: gold; color: black">Gold</div>
+          </div>
+        </div>
+
+        <div id="pass" class="tabcontent">
+          <div class="small">Battle Pass Level: <span id="bpLvl">1</span> • XP: <span id="bpXp">0</span>/100</div>
+          <button class="btn" id="earnXp">Earn +25 XP (kills unlock BP rewards)</button>
+        </div>
+
+        <div id="inventory" class="tabcontent">
+          <div class="small">Inventory:</div>
+          <ul id="inventoryList">
+            <li data-item="Pistol">Pistol (equip)</li>
+            <li data-item="Shotgun">Shotgun</li>
+            <li data-item="Pickaxe">Pickaxe</li>
+            <li data-item="Medkit">Medkit</li>
+          </ul>
+        </div>
+
+        <div id="shop" class="tabcontent">
+          <div class="small">Shop - Buy skins and items with coins:</div>
+          <div class="flex" id="shopItems">
+            <div class="btn" data-item="Red Skin" data-cost="100">Red Skin (100 coins)</div>
+            <div class="btn" data-item="Blue Skin" data-cost="100">Blue Skin (100 coins)</div>
+            <div class="btn" data-item="Pickaxe" data-cost="150">Pickaxe (150 coins)</div>
+          </div>
+        </div>
+
+        <div id="settings" class="tabcontent">
+          <div class="small">Game Configurations:</div>
+          <label><input type="checkbox" id="showFPS"> Show FPS</label><br>
+          <label><input type="checkbox" id="enableSound" checked> Enable Sound</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="game" width="1200" height="800"></canvas>
+      <div id="inventoryBox">Inventory:<ul id="hudInventory"></ul></div>
+      <div id="hudInfo">Weapon: <span id="equipped">Pistol</span></div>
+      <div style="display:flex;gap:8px;align-items:center;margin:12px">
+        <button id="fireBtn" class="btn">Shoot</button>
+        <button id="usePickaxe" class="btn">Equip Pickaxe</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Game State
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 1200; canvas.height = 800;
+    let mapW = canvas.width, mapH = canvas.height;
+    let local = { x: mapW / 2, y: mapH / 2, hp: 100, color: '#86e3ff', nick: 'Player', alive: true, weapon: 'Pistol' };
+    let bots = [], bullets = [], remoteBullets = [];
+    let mouse = { x: 0, y: 0 };
+    let coins = 0, kills = 0, bpXp = 0, bpLvl = 1;
+    let botDifficulty = { easy: 5, medium: 10, hard: 20 };
+
+    // Utility functions
+    function worldMouseFromEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: (e.clientX - rect.left) * (canvas.width / rect.width), y: (e.clientY - rect.top) * (canvas.height / rect.height) };
+    }
+    canvas.addEventListener('mousemove', e => {
+      const p = worldMouseFromEvent(e);
+      mouse.x = p.x;
+      mouse.y = p.y;
+    });
+    canvas.addEventListener('mousedown', e => {
+      if (e.button === 0) shoot();
+    });
+
+    // Bots
+    function spawnBots(botCount) {
+      bots = [];
+      for (let i = 0; i < botCount; i++) {
+        const bot = { id: `bot_${i}`, x: Math.random() * mapW, y: Math.random() * mapH, hp: 100, alive: true, color: '#ff00ff', difficulty: 'easy', kills: 0 };
+        bots.push(bot);
+      }
+    }
+
+    // Handle Match Start
+    document.getElementById('startMatch').addEventListener('click', () => {
+      const botCount = parseInt(document.getElementById('botCount').value) || 5;
+      spawnBots(botCount);
+      alert(`Started match with ${botCount} bots.`);
+    });
+
+    // Handle Shooting
+    function shoot() {
+      if (!local.alive) return;
+      let dx = mouse.x - local.x, dy = mouse.y - local.y, dist = Math.hypot(dx, dy) || 1;
+      bullets.push({ x: local.x, y: local.y, dx: (dx / dist) * 5, dy: (dy / dist) * 5, life: 120, owner: 'player', damage: 25 });
+    }
+    document.getElementById('fireBtn').addEventListener('click', shoot);
+
+    // Game Loop
+    setInterval(() => {
+      // Movement logic
+      if (keys['w']) local.y -= 2.6; if (keys['s']) local.y += 2.6; if (keys['a']) local.x -= 2.6; if (keys['d']) local.x += 2.6;
+      local.x = Math.max(10, Math.min(mapW - 10, local.x));
+      local.y = Math.max(10, Math.min(mapH - 10, local.y));
+
+      // Update bullet positions
+      bullets.forEach(b => {
+        b.x += b.dx;
+        b.y += b.dy;
+        b.life--;
+        bots.forEach(bot => {
+          if (!bot.alive) return;
+          if (Math.hypot(bot.x - b.x, bot.y - b.y) < 16) {
+            bot.hp -= b.damage;
+            b.life = 0;
+            if (bot.hp <= 0) {
+              bot.alive = false;
+              kills++;
+              coins += 50;
+            }
+          }
+        });
+      });
+
+      // Update HUD
+      document.getElementById('kills').textContent = kills;
+      document.getElementById('coinsVal').textContent = coins;
+
+      // Displaying Bots Alive
+      document.getElementById('botsAlive').textContent = bots.filter(bot => bot.alive).length;
+    }, 1000 / 60);
+  </script>
+</body>
+</html>
